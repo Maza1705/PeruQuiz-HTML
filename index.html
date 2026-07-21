@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Peru Departments Quiz</title>
+<style>
+  :root {
+    --bg: #0f1720;
+    --panel: #1b2430;
+    --panel-2: #232f3e;
+    --ink: #e9eef5;
+    --muted: #93a1b3;
+    --accent: #e63946;
+    --gold: #ffb703;
+    --land: #33445c;
+    --land-hover: #47597a;
+    --stroke: #0f1720;
+    --correct: #2a9d8f;
+    --wrong: #e63946;
+    --reveal: #457b9d;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background: radial-gradient(1200px 700px at 70% -10%, #1c2a3a, var(--bg));
+    color: var(--ink);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+  }
+  header {
+    text-align: center;
+    padding: 18px 16px 6px;
+  }
+  header h1 {
+    margin: 0;
+    font-size: clamp(20px, 3vw, 30px);
+    letter-spacing: .5px;
+  }
+  header h1 .flag { color: var(--accent); }
+  header p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
+
+  .wrap {
+    flex: 1;
+    display: flex;
+    gap: 18px;
+    padding: 12px clamp(12px, 4vw, 40px) 24px;
+    align-items: stretch;
+    max-width: 1200px;
+    width: 100%;
+    margin: 0 auto;
+  }
+  @media (max-width: 860px) { .wrap { flex-direction: column; } }
+
+  .map-panel {
+    flex: 1 1 auto;
+    background: var(--panel);
+    border-radius: 16px;
+    padding: 10px;
+    box-shadow: 0 12px 40px rgba(0,0,0,.35);
+    min-height: 380px;
+    display: flex;
+  }
+  svg { width: 100%; height: auto; display: block; }
+  path.dept {
+    fill: var(--land);
+    stroke: var(--stroke);
+    stroke-width: 0.6;
+    stroke-linejoin: round;
+    cursor: pointer;
+    transition: fill .12s ease;
+  }
+  path.dept:hover { fill: var(--land-hover); }
+  path.dept.correct { fill: var(--correct); }
+  path.dept.wrong { fill: var(--wrong); }
+  path.dept.reveal { fill: var(--reveal); }
+  path.dept.locked { cursor: default; }
+  body.answered path.dept { cursor: default; }
+  body.answered path.dept:hover { fill: var(--land); }
+  body.answered path.dept.correct:hover { fill: var(--correct); }
+  body.answered path.dept.wrong:hover { fill: var(--wrong); }
+  body.answered path.dept.reveal:hover { fill: var(--reveal); }
+
+  .side {
+    flex: 0 0 300px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  @media (max-width: 860px) { .side { flex-basis: auto; } }
+
+  .card {
+    background: var(--panel);
+    border-radius: 16px;
+    padding: 18px;
+    box-shadow: 0 12px 40px rgba(0,0,0,.25);
+  }
+  .prompt-label { color: var(--muted); font-size: 13px; text-transform: uppercase; letter-spacing: 1px; }
+  .prompt {
+    font-size: clamp(22px, 3vw, 30px);
+    font-weight: 700;
+    margin: 6px 0 2px;
+    min-height: 38px;
+  }
+  .feedback { font-size: 15px; min-height: 44px; margin-top: 6px; }
+  .feedback.ok { color: var(--correct); }
+  .feedback.no { color: var(--accent); }
+  .feedback .sub { color: var(--muted); display: block; font-size: 13px; margin-top: 2px; }
+
+  .stats { display: flex; gap: 10px; }
+  .stat {
+    flex: 1;
+    background: var(--panel-2);
+    border-radius: 12px;
+    padding: 10px;
+    text-align: center;
+  }
+  .stat .n { font-size: 22px; font-weight: 700; }
+  .stat .l { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .5px; }
+  .stat.acc .n { color: var(--gold); }
+
+  button {
+    font: inherit;
+    border: none;
+    border-radius: 10px;
+    padding: 11px 14px;
+    cursor: pointer;
+    font-weight: 600;
+    transition: transform .05s ease, background .15s ease;
+  }
+  button:active { transform: translateY(1px); }
+  .btn-primary { background: var(--accent); color: #fff; width: 100%; }
+  .btn-primary:hover { background: #f04b57; }
+  .btn-ghost { background: var(--panel-2); color: var(--ink); }
+  .btn-ghost:hover { background: #2c3a4d; }
+  .btn-row { display: flex; gap: 10px; }
+  .btn-row button { flex: 1; }
+
+  .mode-row { display: flex; gap: 8px; align-items: center; margin-top: 10px; font-size: 14px; color: var(--muted); }
+  select {
+    font: inherit;
+    background: var(--panel-2);
+    color: var(--ink);
+    border: 1px solid #33445c;
+    border-radius: 8px;
+    padding: 6px 8px;
+  }
+
+  .tooltip {
+    position: fixed;
+    pointer-events: none;
+    background: #0b1119;
+    color: var(--ink);
+    padding: 5px 9px;
+    border-radius: 7px;
+    font-size: 13px;
+    border: 1px solid #33445c;
+    opacity: 0;
+    transition: opacity .1s;
+    z-index: 10;
+    white-space: nowrap;
+  }
+  .progressbar { height: 6px; background: var(--panel-2); border-radius: 4px; overflow: hidden; }
+  .progressbar > div { height: 100%; width: 0; background: var(--gold); transition: width .3s ease; }
+  footer { text-align: center; color: var(--muted); font-size: 12px; padding: 4px 0 16px; }
+  .done-banner { text-align:center; }
+  .done-banner .big { font-size: 30px; font-weight: 800; color: var(--gold); }
+</style>
+</head>
+<body>
+<header>
+  <h1><span class="flag">Perú</span> · Departments Quiz</h1>
+  <p>Read the department name, then click it on the map.</p>
+</header>
+
+<div class="wrap">
+  <div class="map-panel">
+    <svg id="map" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Map of Peru's departments"></svg>
+  </div>
+
+  <div class="side">
+    <div class="card">
+      <div class="prompt-label">Find this department</div>
+      <div class="prompt" id="prompt">—</div>
+      <div class="progressbar"><div id="progress"></div></div>
+      <div class="feedback" id="feedback">Press Start to begin.</div>
+      <button class="btn-primary" id="mainBtn">Start quiz</button>
+      <div class="mode-row">
+        <label for="mode">Mode:</label>
+        <select id="mode">
+          <option value="all">All 25 departments</option>
+          <option value="10">Quick round (10)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="stats">
+        <div class="stat"><div class="n" id="sCorrect">0</div><div class="l">Correct</div></div>
+        <div class="stat"><div class="n" id="sTotal">0</div><div class="l">Answered</div></div>
+        <div class="stat acc"><div class="n" id="sAcc">—</div><div class="l">Accuracy</div></div>
+      </div>
+      <div class="btn-row" style="margin-top:12px">
+        <button class="btn-ghost" id="skipBtn">Skip</button>
+        <button class="btn-ghost" id="restartBtn">Restart</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="tooltip" id="tooltip"></div>
+<footer>Boundary data: juaneladio/peru-geojson · Click a department to answer.</footer>
+
+<script src="peruData.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  // ---- Title-case pretty names (data is UPPERCASE) ----
+  function pretty(name) {
+    const small = { "DE": "de" };
+    return name.toLowerCase().split(" ").map(w =>
+      small[w.toUpperCase()] ? small[w.toUpperCase()] : w.charAt(0).toUpperCase() + w.slice(1)
+    ).join(" ");
+  }
+
+  const SVG_NS = "http://www.w3.org/2000/svg";
+  const svg = document.getElementById("map");
+  const tooltip = document.getElementById("tooltip");
+
+  // ---- Projection: fit lon/lat bounds into a viewBox, correcting for latitude ----
+  const W = 700, H = 900, PAD = 20;
+  let minLon = Infinity, maxLon = -Infinity, minLat = Infinity, maxLat = -Infinity;
+  function eachPoint(coords, fn) {
+    if (typeof coords[0] === "number") { fn(coords); return; }
+    for (const c of coords) eachPoint(c, fn);
+  }
+  for (const f of PERU_DEPARTMENTS) {
+    eachPoint(f.coordinates, p => {
+      if (p[0] < minLon) minLon = p[0];
+      if (p[0] > maxLon) maxLon = p[0];
+      if (p[1] < minLat) minLat = p[1];
+      if (p[1] > maxLat) maxLat = p[1];
+    });
+  }
+  const midLat = (minLat + maxLat) / 2;
+  const kx = Math.cos(midLat * Math.PI / 180); // horizontal compression for latitude
+  const spanX = (maxLon - minLon) * kx;
+  const spanY = (maxLat - minLat);
+  const scale = Math.min((W - 2 * PAD) / spanX, (H - 2 * PAD) / spanY);
+  const drawW = spanX * scale, drawH = spanY * scale;
+  const offX = (W - drawW) / 2, offY = (H - drawH) / 2;
+  function projX(lon) { return offX + (lon - minLon) * kx * scale; }
+  function projY(lat) { return offY + (maxLat - lat) * scale; }
+
+  function ringToPath(ring) {
+    let d = "";
+    for (let i = 0; i < ring.length; i++) {
+      const x = projX(ring[i][0]).toFixed(1);
+      const y = projY(ring[i][1]).toFixed(1);
+      d += (i === 0 ? "M" : "L") + x + " " + y;
+    }
+    return d + "Z";
+  }
+  function featureToPath(f) {
+    let d = "";
+    if (f.type === "Polygon") {
+      for (const ring of f.coordinates) d += ringToPath(ring);
+    } else { // MultiPolygon
+      for (const poly of f.coordinates) for (const ring of poly) d += ringToPath(ring);
+    }
+    return d;
+  }
+
+  svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+
+  // ---- Build the map ----
+  const pathByName = {};
+  for (const f of PERU_DEPARTMENTS) {
+    const p = document.createElementNS(SVG_NS, "path");
+    p.setAttribute("d", featureToPath(f));
+    p.setAttribute("class", "dept");
+    p.dataset.name = f.name;
+    p.addEventListener("click", () => onDeptClick(f.name));
+    p.addEventListener("mousemove", (e) => showTip(e, pretty(f.name)));
+    p.addEventListener("mouseleave", hideTip);
+    svg.appendChild(p);
+    pathByName[f.name] = p;
+  }
+
+  function showTip(e, text) {
+    // Only reveal names before answering to avoid giving away the target,
+    // but still show for the just-answered feedback stage.
+    if (state.running && !state.answered) { hideTip(); return; }
+    tooltip.textContent = text;
+    tooltip.style.left = (e.clientX + 12) + "px";
+    tooltip.style.top = (e.clientY + 12) + "px";
+    tooltip.style.opacity = "1";
+  }
+  function hideTip() { tooltip.style.opacity = "0"; }
+
+  // ---- Quiz state ----
+  const prompt = document.getElementById("prompt");
+  const feedback = document.getElementById("feedback");
+  const mainBtn = document.getElementById("mainBtn");
+  const skipBtn = document.getElementById("skipBtn");
+  const restartBtn = document.getElementById("restartBtn");
+  const modeSel = document.getElementById("mode");
+  const progress = document.getElementById("progress");
+  const sCorrect = document.getElementById("sCorrect");
+  const sTotal = document.getElementById("sTotal");
+  const sAcc = document.getElementById("sAcc");
+
+  const state = {
+    running: false,
+    answered: false,
+    queue: [],
+    index: 0,
+    current: null,
+    correct: 0,
+    total: 0,
+    roundSize: 0,
+  };
+
+  function shuffle(a) {
+    a = a.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function clearMarks() {
+    for (const name in pathByName) {
+      pathByName[name].classList.remove("correct", "wrong", "reveal", "locked");
+    }
+  }
+
+  function startQuiz() {
+    const names = PERU_DEPARTMENTS.map(f => f.name);
+    let q = shuffle(names);
+    if (modeSel.value === "10") q = q.slice(0, 10);
+    state.queue = q;
+    state.roundSize = q.length;
+    state.index = 0;
+    state.correct = 0;
+    state.total = 0;
+    state.running = true;
+    updateStats();
+    mainBtn.textContent = "Next question";
+    document.body.classList.remove("answered");
+    nextQuestion();
+  }
+
+  function nextQuestion() {
+    clearMarks();
+    hideTip();
+    state.answered = false;
+    document.body.classList.remove("answered");
+    if (state.index >= state.queue.length) { finish(); return; }
+    state.current = state.queue[state.index];
+    prompt.textContent = pretty(state.current);
+    feedback.textContent = "Click the department on the map.";
+    feedback.className = "feedback";
+    mainBtn.textContent = "Next question";
+    mainBtn.disabled = true;
+    mainBtn.style.opacity = ".55";
+    updateProgress();
+  }
+
+  function onDeptClick(clicked) {
+    if (!state.running || state.answered) return;
+    state.answered = true;
+    document.body.classList.add("answered");
+    state.total++;
+    const target = state.current;
+    const isRight = clicked === target;
+
+    if (isRight) {
+      state.correct++;
+      pathByName[target].classList.add("correct");
+      feedback.className = "feedback ok";
+      feedback.innerHTML = "✓ Correct! That's <b>" + pretty(target) + "</b>.";
+    } else {
+      pathByName[clicked].classList.add("wrong");
+      pathByName[target].classList.add("reveal");
+      feedback.className = "feedback no";
+      feedback.innerHTML = "✗ That was <b>" + pretty(clicked) +
+        "</b>.<span class='sub'>" + pretty(target) + " is highlighted in blue.</span>";
+    }
+    state.index++;
+    updateStats();
+    updateProgress();
+    mainBtn.disabled = false;
+    mainBtn.style.opacity = "1";
+    if (state.index >= state.queue.length) mainBtn.textContent = "See results";
+  }
+
+  function skip() {
+    if (!state.running || state.answered) return;
+    state.answered = true;
+    document.body.classList.add("answered");
+    state.total++;
+    pathByName[state.current].classList.add("reveal");
+    feedback.className = "feedback no";
+    feedback.innerHTML = "Skipped. <b>" + pretty(state.current) + "</b> is highlighted.";
+    state.index++;
+    updateStats();
+    updateProgress();
+    mainBtn.disabled = false;
+    mainBtn.style.opacity = "1";
+    if (state.index >= state.queue.length) mainBtn.textContent = "See results";
+  }
+
+  function finish() {
+    state.running = false;
+    state.answered = false;
+    document.body.classList.remove("answered");
+    const acc = state.total ? Math.round(state.correct / state.total * 100) : 0;
+    let msg = acc >= 90 ? "Outstanding! 🇵🇪" : acc >= 70 ? "Great work!" : acc >= 50 ? "Nice — keep practicing." : "Keep going, you'll get them!";
+    prompt.textContent = "Round complete";
+    feedback.className = "feedback";
+    feedback.innerHTML = "<div class='done-banner'><span class='big'>" + state.correct + " / " + state.roundSize +
+      "</span><div>" + msg + "</div></div>";
+    mainBtn.textContent = "Play again";
+    mainBtn.disabled = false;
+    mainBtn.style.opacity = "1";
+    progress.style.width = "100%";
+  }
+
+  function updateStats() {
+    sCorrect.textContent = state.correct;
+    sTotal.textContent = state.total;
+    sAcc.textContent = state.total ? Math.round(state.correct / state.total * 100) + "%" : "—";
+  }
+  function updateProgress() {
+    const pct = state.roundSize ? (state.index / state.roundSize) * 100 : 0;
+    progress.style.width = pct + "%";
+  }
+
+  mainBtn.addEventListener("click", () => {
+    if (!state.running) startQuiz();
+    else nextQuestion();
+  });
+  skipBtn.addEventListener("click", skip);
+  restartBtn.addEventListener("click", () => {
+    clearMarks();
+    state.running = false;
+    state.answered = false;
+    document.body.classList.remove("answered");
+    prompt.textContent = "—";
+    feedback.textContent = "Press Start to begin.";
+    feedback.className = "feedback";
+    mainBtn.textContent = "Start quiz";
+    mainBtn.disabled = false;
+    mainBtn.style.opacity = "1";
+    state.correct = 0; state.total = 0; state.roundSize = 0; state.index = 0;
+    updateStats();
+    progress.style.width = "0";
+  });
+})();
+</script>
+</body>
+</html>
